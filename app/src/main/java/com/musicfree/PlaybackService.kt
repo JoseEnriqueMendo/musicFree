@@ -1,14 +1,19 @@
 package com.musicfree
 
 import android.content.Context
+import android.app.PendingIntent
 import android.content.Intent
+import android.os.Bundle
 import android.provider.MediaStore
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -49,7 +54,40 @@ class PlaybackService : MediaSessionService() {
         })
 
         session = MediaSession.Builder(this, player)
+            // Tapping the notification / lock-screen player opens the app (launcher intent resumes the existing task).
+            .setSessionActivity(
+                PendingIntent.getActivity(
+                    this, 0, packageManager.getLaunchIntentForPackage(packageName),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            )
+            .setCustomLayout(listOf(closeButton()))
             .setCallback(object : MediaSession.Callback {
+                // Let the notification/lock-screen send our "close" command.
+                override fun onConnect(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                ): MediaSession.ConnectionResult {
+                    val r = super.onConnect(session, controller)
+                    return MediaSession.ConnectionResult.accept(
+                        r.availableSessionCommands.buildUpon().add(CLOSE).build(), r.availablePlayerCommands,
+                    )
+                }
+
+                override fun onCustomCommand(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                    customCommand: SessionCommand,
+                    args: Bundle,
+                ): ListenableFuture<SessionResult> {
+                    if (customCommand == CLOSE) {
+                        saveQueue(session.player) // stop() keeps the queue, so next launch resumes here
+                        session.player.stop()     // idle player → Media3 removes the notification
+                        stopSelf()
+                    }
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+
                 // The controller can strip the URI when sending items; restore it from requestMetadata.
                 override fun onAddMediaItems(
                     mediaSession: MediaSession,
@@ -63,6 +101,12 @@ class PlaybackService : MediaSessionService() {
             })
             .build()
     }
+
+    private fun closeButton() = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+        .setCustomIconResId(R.drawable.ic_close)
+        .setDisplayName(getString(R.string.close))
+        .setSessionCommand(CLOSE)
+        .build()
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
 
@@ -80,6 +124,10 @@ class PlaybackService : MediaSessionService() {
         }
         session = null
         super.onDestroy()
+    }
+
+    private companion object {
+        val CLOSE = SessionCommand("com.musicfree.CLOSE", Bundle.EMPTY)
     }
 
     // ---------- Remember the last song ----------
