@@ -8,6 +8,11 @@ build/
 # Machine-specific (SDK path)
 local.properties
 
+# Signing key and its passwords: never commit
+keystore.properties
+*.jks
+*.keystore
+
 # Personal notes
 PLAN.md
 

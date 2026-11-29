@@ -1,8 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Release key: keystore.properties in the project root (git-ignored, only on the maintainer's PC).
+// Without it, release builds fall back to the debug key so anyone can still build the project.
+val keystoreProps = rootProject.file("keystore.properties").takeIf { it.exists() }
+    ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
 
 android {
     namespace = "com.musicfree"
@@ -12,8 +19,17 @@ android {
         applicationId = "com.musicfree"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
+    }
+
+    signingConfigs {
+        if (keystoreProps != null) create("release") {
+            storeFile = file(keystoreProps.getProperty("storeFile"))
+            storePassword = keystoreProps.getProperty("storePassword")
+            keyAlias = keystoreProps.getProperty("keyAlias")
+            keyPassword = keystoreProps.getProperty("keyPassword")
+        }
     }
 
     compileOptions {
@@ -28,13 +44,12 @@ android {
             isMinifyEnabled = true    // R8 strips unused code (the icon library is big)
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // ponytail: signed with the local debug key so anyone can build it; use your own keystore before publishing to Play Store.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }
 
-// APK file name: musicFree-v1.0-debug.apk / musicFree-v1.0-release.apk
+// APK file name: musicFree-v1.0.1-debug.apk / musicFree-v1.0.1-release.apk
 base.archivesName = "musicFree-v${android.defaultConfig.versionName}"
 
 dependencies {

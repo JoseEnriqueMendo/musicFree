@@ -43,6 +43,8 @@
 
 **Requirements:** Android 8.0 or newer.
 
+> **Installed v1.0?** Starting with v1.0.1 the app is signed with its permanent release key, so Android can't update v1.0 in place. Uninstall v1.0 once, then install the new version. Future updates install normally on top.
+
 ### Xiaomi / Redmi / POCO (MIUI, HyperOS)
 
 MIUI's battery saver can stop the music when the screen turns off. To prevent it:
@@ -81,6 +83,19 @@ From a terminal (JDK 17 to 21):
 ./gradlew assembleRelease     # optimized APK (~2 MB) → app/build/outputs/apk/release/
 ./gradlew testDebugUnitTest   # run the unit tests
 ```
+
+### Release signing
+
+Release builds are signed with the key listed in a `keystore.properties` file in the project root. That file is git-ignored and exists only on the maintainer's computer:
+
+```properties
+storeFile=C:/path/to/musicfree-release.jks
+storePassword=...
+keyAlias=musicfree
+keyPassword=...
+```
+
+Without that file, `assembleRelease` signs with the local debug key, so the project still builds for anyone. Android only installs an update if it is signed with the same key as the installed version.
 
 ### Tech stack
 
