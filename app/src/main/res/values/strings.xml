@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English (default). Spanish lives in values-es/strings.xml -->
+<resources>
+    <string name="app_name" translatable="false">musicFree</string>
+    <string name="perm_title">Your music, offline</string>
+    <string name="perm_body">I need permission to read the songs on your phone.</string>
+    <string name="perm_button">Grant permission</string>
+    <string name="perm_hint">Dialog not showing? Settings → Apps → musicFree → Permissions.</string>
+    <string name="library_title">Your Library</string>
+    <string name="loading">Loading…</string>
+    <plurals name="song_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <string name="shuffle_play">Shuffle play</string>
+    <string name="search_hint">What do you want to listen to?</string>
+    <string name="clear">Clear</string>
+    <string name="tab_songs">Songs</string>
+    <string name="tab_artists">Artists</string>
+    <string name="tab_albums">Albums</string>
+    <string name="no_music">No music found on this phone.</string>
+    <string name="now_playing">Now playing</string>
+    <string name="playing_from">PLAYING FROM</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="repeat">Repeat</string>
+    <string name="close">Close</string>
+    <string name="volume_down">Volume down</string>
+    <string name="volume_up">Volume up</string>
+    <string name="unknown">Unknown</string>
+    <string name="untitled">Untitled</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="liked_songs">Liked Songs</string>
+    <plurals name="playlist_count">
+        <item quantity="one">%d playlist</item>
+        <item quantity="other">%d playlists</item>
+    </plurals>
+    <string name="new_playlist">Create playlist</string>
+    <string name="playlist_name">Playlist name</string>
+    <string name="create">Create</string>
+    <string name="cancel">Cancel</string>
+    <string name="add_to_playlist">Add to playlist</string>
+    <string name="add_to_liked">Add to Liked Songs</string>
+    <string name="remove_from_liked">Remove from Liked Songs</string>
+    <string name="remove_from_playlist">Remove from this playlist</string>
+    <string name="added_to">Added to %1$s</string>
+    <string name="delete_playlist">Delete playlist</string>
+    <string name="delete_playlist_confirm">Delete \"%1$s\"? The songs stay on your phone.</string>
+    <string name="delete">Delete</string>
+    <string name="back">Back</string>
+    <string name="more">More options</string>
+    <string name="empty_playlist">Nothing here yet. Tap ⋮ on any song to add it.</string>
+    <string name="rename_playlist">Rename playlist</string>
+    <string name="save">Save</string>
+    <string name="play_next">Play next</string>
+    <string name="add_to_queue">Add to queue</string>
+    <string name="queued_next">Playing next</string>
+    <string name="queued">Added to queue</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="sort_custom">Custom order</string>
+    <string name="sort_recent">Recently added</string>
+    <string name="sort_title">Title</string>
+    <string name="sort_artist">Artist</string>
+    <string name="sort_duration">Duration</string>
+    <string name="sort_direction">Reverse order</string>
+</resources>

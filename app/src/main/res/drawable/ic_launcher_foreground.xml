@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- musicFree icon: a beamed double note. Kept inside the 66dp safe zone of adaptive icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="55"
+        android:scaleX="1.15"
+        android:scaleY="1.15">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M34,69a7,7 0,1 0,14 0a7,7 0,1 0,-14 0z
+                M60,63a7,7 0,1 0,14 0a7,7 0,1 0,-14 0z
+                M44,69L44,40L48,40L48,69z
+                M70,63L70,34L74,34L74,63z
+                M44,40L74,34L74,42L44,48z" />
+    </group>
+</vector>
