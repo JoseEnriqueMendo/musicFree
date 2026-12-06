@@ -67,4 +67,8 @@
     <string name="sort_artist">Artist</string>
     <string name="sort_duration">Duration</string>
     <string name="sort_direction">Reverse order</string>
+    <string name="delete_from_phone">Delete from phone</string>
+    <string name="delete_song_confirm">Delete \"%1$s\" from your phone? This can\'t be undone.</string>
+    <string name="song_deleted">Song deleted</string>
+    <string name="delete_failed">Couldn\'t delete the song</string>
 </resources>

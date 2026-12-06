@@ -227,6 +227,11 @@ fun MediaController.addToQueue(song: Song) {
     if (mediaItemCount == 0) playQueue(listOf(song), 0) else addMediaItem(song.toMediaItem())
 }
 
+/** Drops a deleted song from the queue (if it was playing, the next one starts). */
+fun MediaController.removeSong(id: Long) {
+    for (i in mediaItemCount - 1 downTo 0) if (getMediaItemAt(i).mediaId == id.toString()) removeMediaItem(i)
+}
+
 fun MediaController.togglePlay() {
     if (isPlaying) return pause()
     if (playbackState == Player.STATE_IDLE) prepare()

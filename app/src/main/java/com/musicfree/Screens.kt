@@ -1,6 +1,8 @@
 package com.musicfree
 
 import android.Manifest
+import android.app.Activity
+import android.app.RecoverableSecurityException
 import android.content.ContentUris
 import android.content.pm.PackageManager
 import android.os.Build
@@ -13,6 +15,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
@@ -89,24 +92,29 @@ fun App(controller: MediaController?) {
     }
     val askPermission = {
         launcher.launch(
-            if (Build.VERSION.SDK_INT >= 33) arrayOf(audioPermission, Manifest.permission.POST_NOTIFICATIONS)
-            else arrayOf(audioPermission)
+            when {
+                Build.VERSION.SDK_INT >= 33 -> arrayOf(audioPermission, Manifest.permission.POST_NOTIFICATIONS)
+                Build.VERSION.SDK_INT < 29 -> arrayOf(audioPermission, Manifest.permission.WRITE_EXTERNAL_STORAGE) // to delete songs
+                else -> arrayOf(audioPermission)
+            }
         )
     }
     LaunchedEffect(Unit) { if (!granted) askPermission() }
 
     if (!granted) return PermissionScreen(askPermission)
 
-    val songs by produceState<List<Song>?>(null) {
-        value = withContext(Dispatchers.IO) { loadSongs(context) }
-    }
+    var songs by remember { mutableStateOf<List<Song>?>(null) }
+    LaunchedEffect(Unit) { songs = withContext(Dispatchers.IO) { loadSongs(context) } }
     val ui = rememberPlayerUi(controller)
     val store = remember { MusicStore(context.applicationContext) }
     var nowPlayingOpen by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Library(songs, controller, ui.item?.mediaId, store, Modifier.weight(1f))
+            Library(songs, controller, ui.item?.mediaId, store, Modifier.weight(1f)) { gone ->
+                songs = songs?.filter { it.id != gone.id }
+                controller?.removeSong(gone.id)
+            }
             if (controller != null && ui.item != null) MiniPlayer(controller, ui, store) { nowPlayingOpen = true }
         }
         if (controller != null) {
@@ -150,7 +158,10 @@ private const val LIKED = 0L // id used to open "Liked Songs"; real playlists us
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Library(songs: List<Song>?, controller: MediaController?, playingId: String?, store: MusicStore, modifier: Modifier) {
+fun Library(
+    songs: List<Song>?, controller: MediaController?, playingId: String?, store: MusicStore, modifier: Modifier,
+    onSongDeleted: (Song) -> Unit,
+) {
     var query by rememberSaveable { mutableStateOf("") }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var openList by rememberSaveable { mutableStateOf<Long?>(null) } // playlist opened from the Playlists tab
@@ -159,6 +170,8 @@ fun Library(songs: List<Song>?, controller: MediaController?, playingId: String?
     var renaming by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var addingSong by remember { mutableStateOf<Long?>(null) }
+    var confirmSongDelete by remember { mutableStateOf<Song?>(null) } // only before Android 11, which has its own dialog
+    val deleteSong = rememberSongDeleter(onSongDeleted)
     BackHandler(openList != null) { openList = null }
     // Inside a playlist the sort starts as the playlist's own order; reset when another one opens.
     var listSort by rememberSaveable { mutableStateOf(SortBy.CUSTOM) }
@@ -365,6 +378,9 @@ fun Library(songs: List<Song>?, controller: MediaController?, playingId: String?
                             store.removeFromPlaylist(playlist.id, song.id)
                         }
                     }
+                    actions += SongAction(stringResource(R.string.delete_from_phone), Icons.Rounded.DeleteOutline) {
+                        if (Build.VERSION.SDK_INT >= 30) deleteSong(song) else confirmSongDelete = song
+                    }
                     SongRow(
                         song,
                         playing = song.id.toString() == playingId,
@@ -400,6 +416,55 @@ fun Library(songs: List<Song>?, controller: MediaController?, playingId: String?
         renaming = false
     }
     addingSong?.let { AddToPlaylistDialog(store, it) { addingSong = null } }
+    confirmSongDelete?.let { s ->
+        AlertDialog(
+            onDismissRequest = { confirmSongDelete = null },
+            title = { Text(stringResource(R.string.delete_from_phone)) },
+            text = { Text(stringResource(R.string.delete_song_confirm, s.title)) },
+            confirmButton = {
+                TextButton(onClick = { deleteSong(s); confirmSongDelete = null }) {
+                    Text(stringResource(R.string.delete), color = Color(0xFFFF6B6B))
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmSongDelete = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/**
+ * Deletes the song's file from the phone. Android 11+ shows its own "Allow musicFree to delete...?" dialog;
+ * Android 10 asks for access the first time; older versions delete directly (the app's dialog confirms first).
+ */
+@Composable
+fun rememberSongDeleter(onDeleted: (Song) -> Unit): (Song) -> Unit {
+    val context = LocalContext.current
+    val failed = stringResource(R.string.delete_failed)
+    val done = stringResource(R.string.song_deleted)
+    var pending by remember { mutableStateOf<Song?>(null) }
+    fun toast(msg: String) = Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+    fun finished(s: Song) { onDeleted(s); toast(done) }
+    fun deleteNow(s: Song): Boolean = context.contentResolver.delete(s.uri, null, null) > 0
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        val s = pending ?: return@rememberLauncherForActivityResult
+        pending = null
+        if (r.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult // user said no
+        // Android 11+ already deleted it; Android 10 only granted access, so delete now.
+        if (Build.VERSION.SDK_INT >= 30 || runCatching { deleteNow(s) }.getOrDefault(false)) finished(s) else toast(failed)
+    }
+    return { s ->
+        pending = s
+        if (Build.VERSION.SDK_INT >= 30) {
+            val request = MediaStore.createDeleteRequest(context.contentResolver, listOf(s.uri))
+            launcher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+        } else try {
+            if (deleteNow(s)) finished(s) else toast(failed)
+        } catch (e: SecurityException) {
+            if (Build.VERSION.SDK_INT == 29 && e is RecoverableSecurityException)
+                launcher.launch(IntentSenderRequest.Builder(e.userAction.actionIntent.intentSender).build())
+            // ponytail: Android 8-9 users who granted access before this version lack write access; reinstalling fixes it.
+            else toast(failed)
+        }
+    }
 }
 
 /** "⇅ Recently added  ↓" — tap the name to pick a sort, tap the arrow to flip the direction. */

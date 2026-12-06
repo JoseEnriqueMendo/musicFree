@@ -29,6 +29,7 @@
 - **Background playback**: keeps playing with the screen off. Controls appear in the notification and on the lock screen.
 - **Liked Songs and playlists**: create, rename, delete and reorder playlists.
 - **Queue**: "Play next" and "Add to queue" on any song.
+- **Delete songs**: remove a song from the phone from its menu (*Delete from phone*). Android asks you to confirm first.
 - **Resumes where you left off**: the last song, queue and position come back when you reopen the app.
 - **Album art**: reads the cover embedded in each file.
 - **Cleans up messy titles**: strips things like `(Video Oficial)`, `[Lyrics]`, `_` and YouTube ids, and takes the artist from the file name when the tags lack it. Your files are never modified.
@@ -61,6 +62,7 @@ Covers and titles come from each file's tags. To fix missing covers or wrong tit
 | Permission | Why |
 |---|---|
 | Music and audio (`READ_MEDIA_AUDIO`) | To list and play the songs on your phone |
+| Storage write (`WRITE_EXTERNAL_STORAGE`, Android 8-9 only) | To delete songs you choose. Android 10+ asks you per file instead |
 | Notifications | To show the player controls in the notification |
 | Foreground service | To keep playing with the screen off |
 
